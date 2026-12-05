@@ -1,0 +1,7 @@
+"relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.badalsingh20162017_rgb.twa",
+        "sha256_cert_fingerprints": ["EC:7F:14:60:03:CC:B3:53:F0:09:EE:02:73:DE:87:FC:81:0B:4C:AD:46:CE:60:4A:8F:B1:8F:0C:0C:E7:B6:E9"]
+      }
+    }]
