@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e17" />
+  <meta name="description" content="Play Shadow Memory Trap with unlimited procedural levels, 2.2s memory scan, delayed shadow S-node traps, and responsive touch and keyboard controls." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shadow Trap" />
+  <title>Shadow Memory Trap — Unlimited Edition</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    :root {
+      --bg: #0b0e17;
+      --panel: #131929;
+      --panel-2: #1a2238;
+      --border: #2b385c;
+      --text: #eef2ff;
+      --muted: #93a3c8;
+      --accent: #38bdf8;
+      --shadow-c: #c084fc;
+      --danger: #fb7185;
+      --warn: #fbbf24;
+      --ok: #34d399;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: var(--text);
+    }
+    .brand img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .pill span.val {
+      color: var(--accent);
+    }
+    .pill.shadow-pill span.val {
+      color: var(--shadow-c);
+    }
+    .pill.tries-pill span.val {
+      color: var(--warn);
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.btn:hover {
+      border-color: var(--accent);
+    }
+    button.btn:active {
+      transform: scale(0.97);
+    }
+    button.btn.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    #game-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 180px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 20%, #172038 0%, #0b0e17 75%);
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(19, 25, 41, 0.92);
+      border: 1px solid var(--border);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--warn);
+      pointer-events: none;
+      text-align: center;
+      max-width: 92%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 6;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 11, 20, 0.84);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+    #overlay.hidden {
+      display: none;
+    }
+    .card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .card-head img {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 19px;
+      color: var(--accent);
+    }
+    .card p {
+      margin: 6px 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0 14px;
+      font-size: 12px;
+    }
+    .leg-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .card-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .card-btns button {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    #touch-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      z-index: 10;
+    }
+    .move-group, .act-group {
+      display: flex;
+      gap: 8px;
+    }
+    .pad-btn {
+      width: 62px;
+      height: 52px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .pad-btn.active, .pad-btn:active {
+      background: #0284c7;
+      border-color: #7dd3fc;
+      color: #fff;
+      transform: scale(0.96);
+    }
+    .pad-btn.jump {
+      width: 82px;
+      background: #1e2b4d;
+      border-color: #38bdf8;
+      color: #7dd3fc;
+      font-size: 14px;
+    }
+    .pad-btn.jump.active, .pad-btn.jump:active {
+      background: #0284c7;
+      color: #fff;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 12px;
+      font-size: 11px;
+      color: var(--muted);
+      background: #090c14;
+      border-top: 1px solid #182036;
+    }
+    footer span.hi {
+      color: var(--ok);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icon-192.png" alt="Shadow Memory Trap Logo" />
+      <span>SHADOW MEMORY TRAP</span>
+    </div>
+    <div class="stats">
+      <div class="pill">LVL <span class="val" id="ui-lvl">1</span>/∞</div>
+      <div class="pill shadow-pill">SHADOW <span class="val" id="ui-scan">SCAN 2.2s</span></div>
+      <div class="pill tries-pill">TRIES <span class="val" id="ui-tries">0</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btn-jump-lvl" type="button">GO#</button>
+      <button class="btn" id="btn-retry" type="button">RETRY</button>
+      <button class="btn" id="btn-sound" type="button">SFX: ON</button>
+      <button class="btn" id="btn-help" type="button">RULES</button>
+    </div>
+  </header>
+
+  <div id="game-wrap">
+    <div class="banner" id="ui-banner">SCANNING MAP... MEMORIZE CRUMBLE &amp; FAKE TILES!</div>
+    <canvas id="game"></canvas>
+
+    <div id="overlay">
+      <div class="card" id="modal-card">
+        <div class="card-head">
+          <img src="./icon-192.png" alt="Logo" />
+          <h2 id="modal-title">SHADOW MEMORY TRAP</h2>
+        </div>
+        <p id="modal-desc">
+          Unlimited procedural levels (<b>1 to ∞</b>). Memorize the layout during the <b>2.2s scan</b>, outsmart your <b>1.4s delayed Shadow</b>, and reach the <b>Goal Portal</b>!
+        </p>
+        <div class="legend">
+          <div class="leg-item"><div class="dot" style="background:#38bdf8"></div><b>Player &amp; Solid</b></div>
+          <div class="leg-item"><div class="dot" style="background:#c084fc"></div><b>Shadow &amp; S-Node</b></div>
+          <div class="leg-item"><div class="dot" style="background:#fbbf24"></div><b>Crumble (Falls)</b></div>
+          <div class="leg-item"><div class="dot" style="background:#fb7185"></div><b>Fake / Trap</b></div>
+        </div>
+        <p style="font-size:12px; color:#cbd5e1;">
+          <b>Rule:</b> Purple <b>S-Nodes</b> stay harmless until your delayed <b>Shadow</b> touches them—then spikes pop!
+        </p>
+        <div class="card-btns">
+          <button class="btn primary" id="btn-start" type="button">START LEVEL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div class="move-group">
+      <button class="pad-btn" id="pad-left" type="button" aria-label="Move Left">◀</button>
+      <button class="pad-btn" id="pad-right" type="button" aria-label="Move Right">▶</button>
+    </div>
+    <div class="act-group">
+      <button class="pad-btn jump" id="pad-jump" type="button" aria-label="Jump">JUMP</button>
+    </div>
+  </div>
+
+  <footer>
+    <div>KEYS: A/D or ◀/▶ + W/Space/▲, R=Retry</div>
+    <div>INPUT: <span class="hi" id="ui-input">IDLE</span> | STATE: <span class="hi" id="ui-state">MENU</span></div>
+  </footer>
+
+  <script>
+    (function () {
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        });
+      }
+
+      const WORLD_W = 960;
+      const WORLD_H = 540;
+      const GRAVITY = 1550;
+      const MOVE_SPEED = 295;
+      const JUMP_VEL = -585;
+      const SHADOW_DELAY = 1.4;
+      const SCAN_DURATION = 2.2;
+
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const wrap = document.getElementById("game-wrap");
+
+      const uiLvl = document.getElementById("ui-lvl");
+      const uiScan = document.getElementById("ui-scan");
+      const uiTries = document.getElementById("ui-tries");
+      const uiBanner = document.getElementById("ui-banner");
+      const uiInput = document.getElementById("ui-input");
+      const uiState = document.getElementById("ui-state");
+
+      const overlay = document.getElementById("overlay");
+      const modalTitle = document.getElementById("modal-title");
+      const modalDesc = document.getElementById("modal-desc");
+      const btnStart = document.getElementById("btn-start");
+      const btnJumpLvl = document.getElementById("btn-jump-lvl");
+      const btnRetry = document.getElementById("btn-retry");
+      const btnSound = document.getElementById("btn-sound");
+      const btnHelp = document.getElementById("btn-help");
+
+      const padLeft = document.getElementById("pad-left");
+      const padRight = document.getElementById("pad-right");
+      const padJump = document.getElementById("pad-jump");
+
+      let soundOn = true;
+      let audioCtx = null;
+
+      function playTone(freq, dur, type = "sine", vol = 0.08) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      const input = {
+        left: false,
+        right: false,
+        jumpHeld: false,
+        jumpQueued: false
+      };
+
+      function refreshInputLabel() {
+        const parts = [];
+        if (input.left) parts.push("LEFT");
+        if (input.right) parts.push("RIGHT");
+        if (input.jumpHeld || input.jumpQueued) parts.push("JUMP");
+        uiInput.textContent = parts.length ? parts.join("+") : "IDLE";
+      }
+
+      function setControl(ctrl, active) {
+        if (ctrl === "left") {
+          input.left = active;
+          padLeft.classList.toggle("active", active);
+        } else if (ctrl === "right") {
+          input.right = active;
+          padRight.classList.toggle("active", active);
+        } else if (ctrl === "jump") {
+          if (active && !input.jumpHeld) {
+            input.jumpQueued = true;
+          }
+          input.jumpHeld = active;
+          padJump.classList.toggle("active", active);
+        }
+        refreshInputLabel();
+      }
+
+      function bindHoldButton(el, ctrl) {
+        const down = (e) => {
+          e.preventDefault();
+          if (state === "MENU") {
+            startGame();
+          }
+          setControl(ctrl, true);
+        };
+        const up = (e) => {
+          e.preventDefault();
+          setControl(ctrl, false);
+        };
+        el.addEventListener("pointerdown", down, { passive: false });
+        el.addEventListener("pointerup", up, { passive: false });
+        el.addEventListener("pointercancel", up, { passive: false });
+        el.addEventListener("pointerleave", up, { passive: false });
+        el.addEventListener("touchstart", down, { passive: false });
+        el.addEventListener("touchend", up, { passive: false });
+        el.addEventListener("touchcancel", up, { passive: false });
+        el.addEventListener("mousedown", down);
+        window.addEventListener("mouseup", () => setControl(ctrl, false));
+      }
+
+      bindHoldButton(padLeft, "left");
+      bindHoldButton(padRight, "right");
+      bindHoldButton(padJump, "jump");
+
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(code)) {
+          e.preventDefault();
+        }
+        if (state === "MENU" && (code === "Enter" || code === "Space")) {
+          startGame();
+          return;
+        }
+        if (code === "KeyA" || code === "ArrowLeft") setControl("left", true);
+        if (code === "KeyD" || code === "ArrowRight") setControl("right", true);
+        if (code === "KeyW" || code === "ArrowUp" || code === "Space") setControl("jump", true);
+        if (code === "KeyR") restartLevel(false);
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const code = e.code;
+        if (code === "KeyA" || code === "ArrowLeft") setControl("left", false);
+        if (code === "KeyD" || code === "ArrowRight") setControl("right", false);
+        if (code === "KeyW" || code === "ArrowUp" || code === "Space") setControl("jump", false);
+      });
+
+      window.addEventListener("blur", () => {
+        setControl("left", false);
+        setControl("right", false);
+        setControl("jump", false);
+      });
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      let levelNum = 1;
+      let tries = 0;
+      let state = "MENU";
+      let levelTime = 0;
+      let scanLeft = SCAN_DURATION;
+      let currentLevel = null;
+      let history = [];
+
+      const player = {
+        x: 70,
+        y: 380,
+        w: 28,
+        h: 34,
+        vx: 0,
+        vy: 0,
+        onGround: false,
+        coyote: 0
+      };
+
+      const shadow = {
+        active: false,
+        x: 70,
+        y: 380,
+        w: 28,
+        h: 34
+      };
+
+      function setState(next) {
+        state = next;
+        uiState.textContent = next;
+      }
+
+      function buildLevel(lvl) {
+        const rng = mulberry32(lvl * 9973 + 1337);
+        const platforms = [];
+        const sNodes = [];
+        const movers = [];
+
+        platforms.push({
+          x: 36,
+          y: 430,
+          w: 130,
+          h: 22,
+          kind: "solid",
+          state: "active",
+          timer: 0,
+          alpha: 1
+        });
+
+        let curX = 215;
+        let curY = 415;
+        const steps = Math.min(9, 5 + Math.floor(lvl / 2));
+        const endX = 835;
+        const stepGap = (endX - curX) / steps;
+
+        for (let i = 0; i < steps; i++) {
+          const pw = Math.max(66, Math.round(108 - Math.min(34, lvl * 1.4) + (rng() - 0.5) * 20));
+          const deltaY = Math.round((rng() - 0.52) * 86);
+          curY = Math.max(210, Math.min(445, curY + deltaY));
+          const px = Math.round(curX + i * stepGap + (rng() - 0.5) * 14);
+
+          let kind = "solid";
+          const roll = rng();
+          if (lvl >= 1 && roll < 0.28) {
+            kind = "crumble";
+          } else if (lvl >= 2 && roll < 0.48) {
+            kind = "fake";
+          }
+
+          platforms.push({
+            x: px,
+            y: curY,
+            w: pw,
+            h: 18,
+            kind,
+            state: "active",
+            timer: 0,
+            alpha: 1
+          });
+
+          if (i % 2 === 1 && sNodes.length < 3) {
+            sNodes.push({
+              x: px + pw * 0.5,
+              y: curY - 12,
+              r: 10,
+              triggered: false,
+              spikeX: Math.min(890, px + pw + 24),
+              spikeY: Math.min(470, curY + 18)
+            });
+          }
+
+          if (lvl >= 3 && i === Math.floor(steps / 2)) {
+            movers.push({
+              x: px + pw * 0.5,
+              y: curY - 46,
+              baseX: px + pw * 0.5,
+              r: 9,
+              amp: 48,
+              speed: 2.1 + Math.min(2.2, lvl * 0.08),
+              phase: rng() * Math.PI * 2
+            });
+          }
+        }
+
+        const goalY = Math.max(220, Math.min(420, curY - 12));
+        platforms.push({
+          x: 815,
+          y: goalY + 34,
+          w: 112,
+          h: 22,
+          kind: "solid",
+          state: "active",
+          timer: 0,
+          alpha: 1
+        });
+
+        const goal = {
+          x: 852,
+          y: goalY - 22,
+          w: 38,
+          h: 56
+        };
+
+        return { lvl, platforms, sNodes, movers, goal };
+      }
+
+      function resetEntitiesForLevel(lvl) {
+        currentLevel = buildLevel(lvl);
+        player.x = 68;
+        player.y = 430 - player.h;
+        player.vx = 0;
+        player.vy = 0;
+        player.onGround = false;
+        player.coyote = 0;
+
+        shadow.active = false;
+        shadow.x = player.x;
+        shadow.y = player.y;
+
+        history = [];
+        levelTime = 0;
+        scanLeft = SCAN_DURATION;
+
+        uiLvl.textContent = String(lvl);
+        uiScan.textContent = `SCAN ${scanLeft.toFixed(1)}s`;
+        uiTries.textContent = String(tries);
+        uiBanner.textContent = `LVL ${lvl}: SCANNING... MEMORIZE CRUMBLE & FAKE TILES!`;
+      }
+
+      function startGame() {
+        overlay.classList.add("hidden");
+        if (!currentLevel || currentLevel.lvl !== levelNum) {
+          resetEntitiesForLevel(levelNum);
+        }
+        setState("PLAYING");
+        playTone(520, 0.12, "triangle", 0.08);
+      }
+
+      function restartLevel(incTry = true) {
+        if (incTry) tries += 1;
+        overlay.classList.add("hidden");
+        resetEntitiesForLevel(levelNum);
+        setState("PLAYING");
+        playTone(300, 0.12, "sawtooth", 0.07);
+      }
+
+      function openModal(title, desc, primaryLabel, onPrimary) {
+        modalTitle.textContent = title;
+        modalDesc.innerHTML = desc;
+        btnStart.textContent = primaryLabel;
+        btnStart.onclick = () => {
+          overlay.classList.add("hidden");
+          onPrimary();
+        };
+        overlay.classList.remove("hidden");
+      }
+
+      btnStart.addEventListener("click", startGame);
+      btnRetry.addEventListener("click", () => restartLevel(true));
+
+      btnJumpLvl.addEventListener("click", () => {
+        const raw = window.prompt(`Enter level number (1 to ∞, current ${levelNum}):`, String(levelNum));
+        if (raw === null) return;
+        const parsed = parseInt(raw.trim(), 10);
+        if (!Number.isFinite(parsed) || parsed < 1) {
+          uiBanner.textContent = "INVALID LEVEL! ENTER 1 OR HIGHER.";
+          return;
+        }
+        levelNum = parsed;
+        resetEntitiesForLevel(levelNum);
+        overlay.classList.add("hidden");
+        setState("PLAYING");
+        playTone(660, 0.12, "sine", 0.08);
+      });
+
+      btnSound.addEventListener("click", () => {
+        soundOn = !soundOn;
+        btnSound.textContent = soundOn ? "SFX: ON" : "SFX: OFF";
+        if (soundOn) playTone(580, 0.09, "sine", 0.07);
+      });
+
+      btnHelp.addEventListener("click", () => {
+        const prevState = state;
+        setState("MENU");
+        openModal(
+          "HOW TO PLAY",
+          "1. <b>2.2s Scan:</b> Yellow = Crumble, Red = Fake/Trap.<br>" +
+          "2. <b>Shadow Delay:</b> Your purple Shadow follows <b>1.4s</b> behind.<br>" +
+          "3. <b>S-Nodes:</b> When your Shadow touches a purple orb, spikes activate!<br>" +
+          "4. Reach the <b>Green Portal</b> for <b>Level +1</b> (unlimited levels).",
+          prevState === "MENU" ? "START LEVEL" : "RESUME",
+          () => {
+            if (!currentLevel) resetEntitiesForLevel(levelNum);
+            setState("PLAYING");
+          }
+        );
+      });
+
+      function killPlayer(reason) {
+        if (state !== "PLAYING") return;
+        tries += 1;
+        uiTries.textContent = String(tries);
+        setState("DEAD");
+        uiBanner.textContent = `HIT: ${reason} — PRESS RETRY OR R`;
+        playTone(150, 0.24, "sawtooth", 0.1);
+        openModal(
+          "TRAP TRIGGERED!",
+          `<b>Cause:</b> ${reason}<br>Level <b>${levelNum}</b> • Tries: <b>${tries}</b>`,
+          "RETRY LEVEL",
+          () => restartLevel(false)
+        );
+      }
+
+      function winLevel() {
+        if (state !== "PLAYING") return;
+        setState("WIN");
+        playTone(740, 0.14, "triangle", 0.09);
+        setTimeout(() => playTone(980, 0.18, "triangle", 0.09), 110);
+        const nextLvl = levelNum + 1;
+        openModal(
+          `LEVEL ${levelNum} CLEARED!`,
+          `Shadow outsmarted! Ready for <b>Level ${nextLvl}</b> of ∞?`,
+          `NEXT: LVL ${nextLvl}`,
+          () => {
+            levelNum = nextLvl;
+            resetEntitiesForLevel(levelNum);
+            setState("PLAYING");
+          }
+        );
+      }
+
+      function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+      }
+
+      function circleRectOverlap(cx, cy, cr, rx, ry, rw, rh) {
+        const closestX = Math.max(rx, Math.min(cx, rx + rw));
+        const closestY = Math.max(ry, Math.min(cy, ry + rh));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        return dx * dx + dy * dy < cr * cr;
+      }
+
+      function update(dt) {
+        if (state !== "PLAYING" || !currentLevel) return;
+
+        levelTime += dt;
+        if (scanLeft > 0) {
+          scanLeft = Math.max(0, scanLeft - dt);
+          uiScan.textContent = `SCAN ${scanLeft.toFixed(1)}s`;
+          if (scanLeft === 0) {
+            uiScan.textContent = "HIDDEN";
+            uiBanner.textContent = `LVL ${levelNum}: MEMORY MODE! WATCH YOUR SHADOW!`;
+          }
+        } else {
+          uiScan.textContent = "HIDDEN";
+        }
+
+        const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        player.vx = dir * MOVE_SPEED;
+
+        if (player.onGround) {
+          player.coyote = 0.09;
+        } else {
+          player.coyote = Math.max(0, player.coyote - dt);
+        }
+
+        if (input.jumpQueued) {
+          input.jumpQueued = false;
+          if (player.coyote > 0) {
+            player.vy = JUMP_VEL;
+            player.onGround = false;
+            player.coyote = 0;
+            playTone(440, 0.08, "sine", 0.06);
+          }
+        }
+
+        player.vy = Math.min(920, player.vy + GRAVITY * dt);
+
+        player.x += player.vx * dt;
+        if (player.x < 12) player.x = 12;
+        if (player.x + player.w > WORLD_W - 12) player.x = WORLD_W - 12 - player.w;
+
+        for (const p of currentLevel.platforms) {
+          if (p.state === "broken" || p.kind === "fake") continue;
+          if (rectsOverlap(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+            if (player.vx > 0) player.x = p.x - player.w;
+            else if (player.vx < 0) player.x = p.x + p.w;
+          }
+        }
+
+        const prevBottom = player.y + player.h;
+        player.y += player.vy * dt;
+        player.onGround = false;
+
+        for (const p of currentLevel.platforms) {
+          if (p.state === "broken") continue;
+          if (p.kind === "fake") {
+            if (rectsOverlap(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+              killPlayer("FAKE TILE!");
+              return;
+            }
+            continue;
+          }
+          if (rectsOverlap(player.x, player.y, player.w, player.h, p.x, p.y, p.w, p.h)) {
+            if (player.vy >= 0 && prevBottom <= p.y + 14) {
+              player.y = p.y - player.h;
+              player.vy = 0;
+              player.onGround = true;
+              if (p.kind === "crumble" && p.state === "active") {
+                p.state = "crumbling";
+                p.timer = 0.42;
+              }
+            } else if (player.vy < 0 && player.y >= p.y + p.h - 14) {
+              player.y = p.y + p.h;
+              player.vy = 0;
+            }
+          }
+        }
+
+        for (const p of currentLevel.platforms) {
+          if (p.kind === "crumble" && p.state === "crumbling") {
+            p.timer -= dt;
+            p.alpha = Math.max(0.15, p.timer / 0.42);
+            if (p.timer <= 0) {
+              p.state = "broken";
+              p.alpha = 0;
+            }
+          }
+        }
+
+        if (player.y > WORLD_H + 30) {
+          killPlayer("FELL INTO VOID!");
+          return;
+        }
+
+        history.push({ t: levelTime, x: player.x, y: player.y });
+        const targetT = levelTime - SHADOW_DELAY;
+        if (targetT >= 0 && history.length > 0) {
+          let chosen = history[0];
+          for (let i = 0; i < history.length; i++) {
+            if (history[i].t <= targetT) chosen = history[i];
+            else break;
+          }
+          shadow.active = true;
+          shadow.x = chosen.x;
+          shadow.y = chosen.y;
+          history = history.filter((pt) => pt.t >= targetT - 0.5);
+        }
+
+        for (const node of currentLevel.sNodes) {
+          if (shadow.active && !node.triggered) {
+            if (circleRectOverlap(node.x, node.y, node.r + 4, shadow.x, shadow.y, shadow.w, shadow.h)) {
+              node.triggered = true;
+              playTone(220, 0.14, "square", 0.06);
+            }
+          }
+          if (node.triggered) {
+            if (rectsOverlap(player.x + 4, player.y + 4, player.w - 8, player.h - 6, node.spikeX - 12, node.spikeY - 14, 24, 16)) {
+              killPlayer("SHADOW SPIKE!");
+              return;
+            }
+          }
+        }
+
+        for (const m of currentLevel.movers) {
+          m.x = m.baseX + Math.sin(levelTime * m.speed + m.phase) * m.amp;
+          if (circleRectOverlap(m.x, m.y, m.r, player.x + 3, player.y + 3, player.w - 6, player.h - 6)) {
+            killPlayer("PATROL DRONE!");
+            return;
+          }
+        }
+
+        const g = currentLevel.goal;
+        if (rectsOverlap(player.x, player.y, player.w, player.h, g.x, g.y, g.w, g.h)) {
+          winLevel();
+        }
+      }
+
+      function render() {
+        const rect = wrap.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const cw = Math.max(300, Math.floor(rect.width));
+        const ch = Math.max(180, Math.floor(rect.height));
+
+        if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
+          canvas.width = cw * dpr;
+          canvas.height = ch * dpr;
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = "#0b0e17";
+        ctx.fillRect(0, 0, cw, ch);
+
+        const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
+        const ox = (cw - WORLD_W * scale) * 0.5;
+        const oy = (ch - WORLD_H * scale) * 0.5;
+
+        ctx.translate(ox, oy);
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = "#101626";
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.strokeStyle = "#253252";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, WORLD_W - 2, WORLD_H - 2);
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+        ctx.lineWidth = 1;
+        for (let gx = 60; gx < WORLD_W; gx += 60) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 0);
+          ctx.lineTo(gx, WORLD_H);
+          ctx.stroke();
+        }
+        for (let gy = 60; gy < WORLD_H; gy += 60) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(WORLD_W, gy);
+          ctx.stroke();
+        }
+
+        if (currentLevel) {
+          const reveal = scanLeft > 0;
+
+          for (const p of currentLevel.platforms) {
+            if (p.state === "broken") continue;
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+
+            if (p.kind === "solid") {
+              ctx.fillStyle = "#334155";
+              ctx.strokeStyle = "#64748b";
+              ctx.fillRect(p.x, p.y, p.w, p.h);
+              ctx.strokeRect(p.x, p.y, p.w, p.h);
+            } else if (p.kind === "crumble") {
+              ctx.fillStyle = reveal || p.state !== "active" ? "#92400e" : "#334155";
+              ctx.strokeStyle = reveal || p.state !== "active" ? "#fbbf24" : "#64748b";
+              ctx.fillRect(p.x, p.y, p.w, p.h);
+              ctx.strokeRect(p.x, p.y, p.w, p.h);
+            } else if (p.kind === "fake") {
+              if (reveal) {
+                ctx.fillStyle = "rgba(251, 113, 133, 0.28)";
+                ctx.strokeStyle = "#fb7185";
+                ctx.setLineDash([5, 4]);
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+                ctx.strokeRect(p.x, p.y, p.w, p.h);
+                ctx.setLineDash([]);
+              } else {
+                ctx.fillStyle = "#334155";
+                ctx.strokeStyle = "#64748b";
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+                ctx.strokeRect(p.x, p.y, p.w, p.h);
+              }
+            }
+            ctx.restore();
+          }
+
+          for (const node of currentLevel.sNodes) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+            ctx.fillStyle = node.triggered ? "rgba(192, 132, 252, 0.25)" : "#c084fc";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#e9d5ff";
+            ctx.stroke();
+
+            if (node.triggered) {
+              ctx.fillStyle = "#fb7185";
+              ctx.beginPath();
+              ctx.moveTo(node.spikeX - 12, node.spikeY);
+              ctx.lineTo(node.spikeX, node.spikeY - 16);
+              ctx.lineTo(node.spikeX + 12, node.spikeY);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          for (const m of currentLevel.movers) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fillStyle = "#fb7185";
+            ctx.fill();
+            ctx.strokeStyle = "#ffe4e6";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          const g = currentLevel.goal;
+          ctx.save();
+          ctx.fillStyle = "rgba(52, 211, 153, 0.2)";
+          ctx.strokeStyle = "#34d399";
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(g.x, g.y, g.w, g.h);
+          ctx.strokeRect(g.x, g.y, g.w, g.h);
+          ctx.fillStyle = "#a7f3d0";
+          ctx.font = "bold 11px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("GOAL", g.x + g.w * 0.5, g.y - 6);
+          ctx.restore();
+
+          if (shadow.active) {
+            ctx.save();
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = "#a855f7";
+            ctx.strokeStyle = "#e9d5ff";
+            ctx.lineWidth = 2;
+            ctx.fillRect(shadow.x, shadow.y, shadow.w, shadow.h);
+            ctx.strokeRect(shadow.x, shadow.y, shadow.w, shadow.h);
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.fillStyle = "#38bdf8";
+          ctx.strokeStyle = "#e0f2fe";
+          ctx.lineWidth = 2;
+          ctx.fillRect(player.x, player.y, player.w, player.h);
+          ctx.strokeRect(player.x, player.y, player.w, player.h);
+
+          const look = input.right ? 4 : input.left ? -4 : 0;
+          ctx.fillStyle = "#082f49";
+          ctx.fillRect(player.x + 7 + look, player.y + 9, 4, 5);
+          ctx.fillRect(player.x + 17 + look, player.y + 9, 4, 5);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      resetEntitiesForLevel(1);
+      setState("MENU");
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
